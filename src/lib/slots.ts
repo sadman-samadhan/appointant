@@ -68,19 +68,6 @@ function overlapping(ranges: { start: number; end: number }[], start: number, en
   return ranges.filter((r) => r.start < end && start < r.end).length;
 }
 
-/**
- * The backend stores shop wall-clock times as if they were UTC and refuses any time before
- * its own UTC clock. So until that is fixed, a time today is only accepted once it is later
- * than the current UTC time read as a wall-clock time (3-4 hours ahead of Fredericton).
- * Returns the first minute of `date` the backend accepts (Infinity: none).
- */
-export function backendEarliestMinutes(date: string, now: Date = new Date()): number {
-  const utcDate = now.toISOString().slice(0, 10);
-  if (date < utcDate) return Infinity;
-  if (date > utcDate) return -1;
-  return now.getUTCHours() * 60 + now.getUTCMinutes();
-}
-
 export interface FreeTimesInput {
   date: string;
   durationMinutes: number;
@@ -100,7 +87,7 @@ export function freeStartTimes(input: FreeTimesInput): string[] {
   const capacity = input.capacity ?? SHOP_CAPACITY;
   const ranges = busyRanges(input.date, input.bookings, input.excludeBookingId);
   const out: string[] = [];
-  const notBefore = Math.max(input.notBeforeMinutes ?? -1, backendEarliestMinutes(input.date));
+  const notBefore = input.notBeforeMinutes ?? -1;
   for (let start = hours.open; start + duration <= hours.close; start += SLOT_STEP_MINUTES) {
     if (start <= notBefore) continue;
     if (overlapping(ranges, start, start + duration) >= capacity) continue;
